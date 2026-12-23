@@ -1,0 +1,13 @@
+{
+  "plate_mm": [
+    260,
+    280
+  ],
+  "image_mm": [
+    150,
+    206.5
+  ],
+  "px_per_mm": 4,
+  "red_coverage": 0.3095,
+  "black_coverage": 0.3239
+}

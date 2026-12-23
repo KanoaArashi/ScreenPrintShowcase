@@ -1,0 +1,3 @@
+{ "name": "screen-print-showcase-tools", "private": true, "type": "module",
+  "description": "Local preview and screenshot helpers. Not part of the published page.",
+  "dependencies": { "three": "0.170.0" } }

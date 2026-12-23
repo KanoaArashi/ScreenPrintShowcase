@@ -1,0 +1,9 @@
+# 本機安裝的套件
+tools/node_modules/
+# Blender 自動備份、Python 快取、系統檔
+*.blend1
+__pycache__/
+.DS_Store
+Thumbs.db
+# 參考圖（機台照片、圖稿原檔）只留在自己電腦，不公開
+ref/
