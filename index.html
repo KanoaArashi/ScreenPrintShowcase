@@ -2,1007 +2,449 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>免感光膠網印流程</title>
-<meta name="claude:search" content="捲動式 3D 流程展示頁，示範不用感光膠的網版印刷：先用 3D 列印機印出夾著網布的模板，再裝上半自動網印機做紅、黑雙色套印。往下捲動時，3D 鏡頭依序飛到 18 個步驟的推薦視角，說明卡列出每一步的做法與建議參數，也可以拖曳旋轉、縮放視角。深色攝影棚風格的單頁，右側有步驟列，另附模板剖面與刮印剖面兩張圖解。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<script>
-/* @region:設定 */
-/* ============================================================================
-   ① 設定 CONFIG
-   整頁的文字、鏡頭、燈光、畫質都在這裡改；改完重新整理就生效，不必碰下面的程式。
-   網址加上 ?check 會在左上角列出設定錯誤（段落 id 重複、標註找不到零件、檔案缺漏…）。
-   座標一律用 three.js 座標：X = 操作者右手邊、Y = 上、Z = 朝向操作者（Blender 的 (x, y, z) → (x, z, −y)）。
-   ============================================================================ */
-window.SHOW_CONFIG = {
-
-  /* ---- SITE：頁面層級的文字 ----
-     title      左上角的頁面名稱。
-     chapters   章節表；SECTIONS 的 chapter 填的就是這裡的編號（0、1、2）。
-                no = 章號、name = 說明卡上的章名、short = 右側步驟列的分組標題。
-     footnote   最後一段說明卡底部的註記。
-     hint       右下角視角控制的提示文字。 */
-  SITE: {
-    title: '免感光膠網印流程',
-    chapters: [
-      { no: '',   name: '',                short: '' },
-      { no: '一', name: '3D 列印製作模板', short: '製作模板' },
-      { no: '二', name: '上機印刷',        short: '上機印刷' }
-    ],
-    footnote: '參數是建議起點，請依機台、油墨和被印物試印調整。',
-    hint: '拖曳可旋轉視角'
-  },
-
-  /* ---- SECTIONS：段落表，順序就是捲動順序 ----
-     id        段落代號，也是網址的 #錨點；不能重複，動畫模組用它對應動作與鏡位。
-     chapter   屬於哪一章（SITE.chapters 的編號：0 = 開場、1 = 第一章、2 = 第二章）。
-     tag       標籤（START、A-3、B-7…），顯示在說明卡與步驟列。
-     title     標題。
-     copy      文案。
-     params    參數列，每項 { k: '項目', v: '數值' }。數值裡寫「（建議起點）」會自動變成標示。
-     callouts  3D 畫面上的標註，每項 { part: '節點名稱', text: '文字' }；part 要和模型裡的名稱一字不差。
-               可加 offset: [x, y, z]（公尺，three.js 座標）把圓點從零件原點移開，例如原點落在兩根立柱中間時。
-     diagram   （可省略）說明卡裡的剖面圖：'sandwich' = 模板剖面、'stroke' = 刮印剖面。
-     camera         （可省略）推薦鏡位 { pos: [x, y, z], target: [x, y, z] }，有寫就蓋過 js/tl-*.js 的 CAMERAS。
-     cameraPortrait （可省略）直式螢幕用的推薦鏡位，格式相同。
-     例： camera: { pos: [1.7, 1.7, 2.8], target: [0, 0.86, 0] } */
-  SECTIONS: [
-    { id: 'intro', chapter: 0, tag: 'START', title: '不用感光膠的網版印刷',
-      copy: '用 3D 列印機印出夾著網布的模板，再裝上半自動網印機刮印。往下捲動，依序看完兩片模板的製作和雙色套印。',
-      params: [
-        { k: '模板', v: '2 片（紅版、黑版）' },
-        { k: '圖案區', v: '150 × 206 mm' },
-        { k: '模板厚度', v: '0.4 mm' }
-      ],
-      callouts: [] },
-
-    { id: 'art', chapter: 1, tag: 'A-1', title: '圖稿分色',
-      copy: '把圖稿依顏色拆開，一個顏色一片模板。這張圖是奶油色紙張加紅、黑兩色，所以需要紅版和黑版。細於 1 mm 的線條印不出來，分色時要先加粗或捨去。',
-      params: [
-        { k: '顏色', v: '2 色，共 2 片模板' },
-        { k: '最窄開口', v: '1 mm' },
-        { k: '最窄擋墨線', v: '0.8 mm' },
-        { k: '疊印', v: '紅色多延伸 0.4 mm' }
-      ],
-      callouts: [ { part: 'laptop_screen', text: '分色畫面', offset: [0.135, 0.083, -0.041] } ] },
-
-    { id: 'slice', chapter: 1, tag: 'A-2', title: '建模與切片',
-      copy: '每一色做成一塊 0.4 mm 的實心薄板，要透墨的地方挖空，外圍加一圈邊框。切片時在第 1 層結束後加入暫停。',
-      params: [
-        { k: '模板外尺寸', v: '260 × 280 mm' },
-        { k: '層高', v: '0.2 mm，圖案區 2 層' },
-        { k: '邊框', v: '寬 10 mm、高 4 mm' },
-        { k: '暫停', v: '第 1 層之後' },
-        { k: 'Z 抬升', v: '0.4 mm' }
-      ],
-      callouts: [ { part: 'laptop_screen', text: '切片預覽', offset: [0.135, 0.083, -0.041] } ] },
-
-    { id: 'layer1', chapter: 1, tag: 'A-3', title: '列印第 1 層',
-      copy: '噴嘴先在熱床上鋪出第 1 層。這一面之後會貼著被印物，表面越平整，印刷時越不容易滲墨。',
-      params: [
-        { k: '噴嘴', v: '0.4 mm' },
-        { k: '材料', v: 'PETG 或 PLA' },
-        { k: '這一層', v: '0.2 mm' }
-      ],
-      callouts: [ { part: 'prn_nozzle', text: '噴嘴' }, { part: 'prn_bed_plate', text: '熱床', offset: [0.145, 0, 0.145] } ] },
-
-    { id: 'mesh', chapter: 1, tag: 'A-4', title: '暫停，鋪上網布',
-      copy: '印表機暫停、噴嘴升起後，把網布拉平蓋在第 1 層上，四邊用耐熱膠帶貼在熱床上。熱床保持加熱，第 1 層才不會脫落。',
-      params: [
-        { k: '網布', v: '聚酯，100–120 目' },
-        { k: '固定', v: '耐熱膠帶，避開噴嘴路徑' },
-        { k: '熱床', v: '維持加熱' }
-      ],
-      callouts: [ { part: 'su_mesh_excess', text: '網布' }, { part: 'tape_1', text: '耐熱膠帶' } ] },
-
-    { id: 'layer2', chapter: 1, tag: 'A-5', title: '列印第 2 層',
-      copy: '繼續列印。第 2 層的塑膠穿過網孔，和第 1 層熔合，把網布夾在中間。圖案裡的孤島也靠網布固定，不必加連接橋。',
-      params: [
-        { k: '速度', v: '20–30 mm/s' },
-        { k: '黏不牢時', v: '噴嘴 +5–10°C、流量 105%' }
-      ],
-      diagram: 'sandwich',
-      callouts: [ { part: 'prn_nozzle', text: '噴嘴' }, { part: 'su_layer2', text: '第 2 層', offset: [0.1, 0, 0.1] } ] },
-
-    { id: 'rim', chapter: 1, tag: 'A-6', title: '邊框長高',
-      copy: '圖案區只印兩層，之後只剩外圍邊框繼續往上長。邊框讓模板保持平整，也圍住油墨。',
-      params: [
-        { k: '邊框高度', v: '4 mm' },
-        { k: '邊框內側', v: '240 × 260 mm' }
-      ],
-      callouts: [ { part: 'su_rim', text: '邊框', offset: [0.125, 0.004, 0.07] } ] },
-
-    { id: 'trim', chapter: 1, tag: 'A-7', title: '取下、修剪，再印第二片',
-      copy: '冷卻後取下模板，沿邊框外緣剪掉多餘網布。對著光檢查開口有沒有被塑膠堵住。黑版照同樣流程再印一片。',
-      params: [
-        { k: '成品', v: '紅版、黑版各 1 片' },
-        { k: '檢查', v: '開口透光、網布平整' }
-      ],
-      callouts: [ { part: 'bench_stencils', text: '紅版與黑版' } ] },
-
-    { id: 'press', chapter: 2, tag: 'B-1', title: '認識網印機',
-      copy: '半自動平面網印機：印刷頭沿立柱垂直升降，刮刀座左右行走，被印物由真空平台吸住。',
-      params: [
-        { k: '動力', v: '氣壓' },
-        { k: '啟動', v: '腳踏開關' },
-        { k: '刮刀行走', v: '左右' }
-      ],
-      callouts: [
-        { part: 'press_panel', text: '控制面板' },
-        { part: 'vac_table', text: '真空平台' },
-        { part: 'press_columns', text: '立柱', offset: [0.19, 0.22, 0] },
-        { part: 'head_beam', text: '印刷頭' },
-        { part: 'carriage_block', text: '刮刀座' },
-        { part: 'frame_arm_R', text: '網框夾臂' },
-        { part: 'pedal_plate', text: '腳踏開關' },
-        { part: 'air_unit', text: '氣壓調理組' }
-      ] },
-
-    { id: 'mount', chapter: 2, tag: 'B-2', title: '裝版',
-      copy: '3D 列印的模板比機台的網框小，先扣進轉接框，再把轉接框滑入兩側夾臂並鎖緊。模板沒有繃網張力，所以採貼版印刷：印刷時模板直接貼在被印物上。',
-      params: [
-        { k: '轉接框', v: '620 × 500 mm' },
-        { k: '離版間距', v: '接近 0（建議起點）' },
-        { k: '先裝', v: '紅版' }
-      ],
-      callouts: [ { part: 'press_x_adapter_handle', text: '轉接框' }, { part: 'clamp_knob_R1', text: '鎖緊旋鈕' } ] },
-
-    { id: 'load', chapter: 2, tag: 'B-3', title: '放料、對位、吸附',
-      copy: '被印物靠緊三個定位點，每一張都放在同一個位置，套色才會準。開啟真空，把被印物吸在平台上。',
-      params: [
-        { k: '定位', v: '三點定位' },
-        { k: '被印物', v: '300 × 320 mm 紙張' },
-        { k: '固定', v: '真空吸附' }
-      ],
-      callouts: [ { part: 'reg_pin_1', text: '定位點' }, { part: 'vac_holes', text: '吸氣孔' }, { part: 'paper', text: '被印物' } ] },
-
-    { id: 'ink', chapter: 2, tag: 'B-4', title: '上墨',
-      copy: '把油墨倒在圖案旁邊的實心區，位置在刮刀和回墨刀之間。模板比感光乳劑厚，下墨量偏大，適合較濃稠的水性油墨。',
-      params: [
-        { k: '油墨', v: '水性、濃稠' },
-        { k: '位置', v: '圖案右側的實心區' },
-        { k: '第一色', v: '紅' }
-      ],
-      callouts: [ { part: 'ink_bead', text: '油墨' }, { part: 'squeegee_blade', text: '刮刀' }, { part: 'floodbar_blade', text: '回墨刀' } ] },
-
-    { id: 'down', chapter: 2, tag: 'B-5', title: '踩下踏板，印刷頭下降',
-      copy: '踩下腳踏開關，印刷頭沿立柱下降，模板貼上被印物。',
-      params: [
-        { k: '啟動', v: '腳踏開關' },
-        { k: '升降', v: '垂直升降' }
-      ],
-      callouts: [ { part: 'pedal_plate', text: '腳踏開關' }, { part: 'head_slide', text: '升降滑座' } ] },
-
-    { id: 'flood', chapter: 2, tag: 'B-6', title: '覆墨',
-      copy: '回墨刀放下，由右往左走一趟，把油墨薄薄鋪滿圖案區，填進模板的開口。這一趟不加壓。',
-      params: [
-        { k: '刀具', v: '回墨刀（金屬）' },
-        { k: '方向', v: '右 → 左' },
-        { k: '壓力', v: '不加壓' }
-      ],
-      callouts: [ { part: 'floodbar_blade', text: '回墨刀' }, { part: 'ink_film', text: '油墨薄層' } ] },
-
-    { id: 'print', chapter: 2, tag: 'B-7', title: '刮印',
-      copy: '回墨刀升起、刮刀下壓，由左往右刮過。油墨穿過網布和開口，落在被印物上。',
-      params: [
-        { k: '刮刀角度', v: '約 75°' },
-        { k: '刮壓', v: '低（建議起點）' },
-        { k: '方向', v: '左 → 右' }
-      ],
-      diagram: 'stroke',
-      callouts: [ { part: 'squeegee_blade', text: '刮刀' }, { part: 'ink_bead', text: '油墨' } ] },
-
-    { id: 'lift', chapter: 2, tag: 'B-8', title: '抬版',
-      copy: '印刷頭升起，模板離開被印物，紅色圖案留在紙上。紅色乾燥後才能套印下一色。',
-      params: [
-        { k: '結果', v: '紅色完成' },
-        { k: '下一步', v: '乾燥後換黑版' }
-      ],
-      callouts: [ { part: 'print_red', text: '紅色印刷層' } ] },
-
-    { id: 'second', chapter: 2, tag: 'B-9', title: '換黑版，套印第二色',
-      copy: '換上黑版和黑色油墨。被印物放回同樣的三個定位點，重複覆墨和刮印，黑色就會對準紅色。',
-      params: [
-        { k: '對位', v: '同一組定位點' },
-        { k: '順序', v: '先淺色、後深色' }
-      ],
-      callouts: [ { part: 'press_stencil_black', text: '黑版' }, { part: 'reg_pin_2', text: '定位點' } ] },
-
-    { id: 'done', chapter: 2, tag: 'B-10', title: '取件與清洗',
-      copy: '釋放真空，取出成品。印完馬上用冷水和軟海綿清洗模板；PLA 不要碰熱水或溶劑。',
-      params: [
-        { k: '清洗', v: '冷水、軟海綿' },
-        { k: '避免', v: '熱水、溶劑' },
-        { k: '保存', v: '平放陰乾' }
-      ],
-      callouts: [ { part: 'paper', text: '成品' } ] }
-  ],
-
-  /* ---- STUDIO：攝影棚（背景、燈光、地面、霧）----
-     background   背景漸層：horizon = 地平線附近的顏色（遠處的地面會融進這個顏色）、top = 頭頂的顏色。
-     toneMapping  色調映射：'aces'（電影感）、'neutral'（顏色最準）、'agx'；exposure = 曝光，越大越亮。
-     envIntensity 環境光（柔光棚反射）強度，0 = 關掉。
-     key          主燈（會投影）：color 顏色、intensity 強度、pos 位置、target 照向哪裡。
-     spots        兩盞彩色聚光燈（邊緣光）：color、intensity（單位燭光，幾十到一百多）、pos、target、
-                  angle 光錐半角（度）、penumbra 邊緣柔化 0–1。
-     floor        地面：color 顏色、roughness 粗糙度（越小越反光）、reflect 反射環境光的強度、shadow 陰影濃度 0–1。
-     fog          霧：near 開始起霧的距離、far 完全被霧蓋住的距離（公尺）；顏色跟 background.horizon 走。
-     bloom        柔光的參數（開關在 QUALITY.bloom）：strength 強度、radius 擴散、threshold 多亮才發光。 */
-  STUDIO: {
-    background: { horizon: '#261C19', top: '#120E0D' },
-    toneMapping: 'aces',
-    exposure: 1.0,
-    envIntensity: 0.55,
-    key: { color: '#FFF2E0', intensity: 2.6, pos: [2.4, 5.2, 3.8], target: [-0.8, 0.6, 0] },
-    spots: [
-      { color: '#C22D22', intensity: 70, pos: [2.6, 3.4, -2.8], target: [-0.2, 0.9, 0], angle: 32, penumbra: 0.9 },
-      { color: '#EFE6D2', intensity: 40, pos: [-4.6, 3.6, -2.6], target: [-1.4, 0.8, 0], angle: 32, penumbra: 0.9 }
-    ],
-    floor: { color: '#1A1413', roughness: 0.55, reflect: 0.16, shadow: 0.5 },
-    fog: { near: 4, far: 24 },
-    bloom: { strength: 0.22, radius: 0.5, threshold: 0.92 }
-  },
-
-  /* ---- QUALITY：畫質與效能 ----
-     damping        捲動阻尼，0–1：越小鏡頭跟得越慢、越滑順；1 = 不做阻尼。
-     maxPixelRatio  像素比上限（高解析螢幕最多用幾倍解析度畫）。
-     shadowMap      陰影貼圖邊長；0 = 不畫陰影。
-     bloom          柔光開關（true / false）。
-     autoLower      連續低於約 22 fps 時自動降低像素比並關閉柔光。
-     mobile         手機（寬度 ≤ 720px）改用的較省設定。 */
-  QUALITY: {
-    damping: 0.14,
-    maxPixelRatio: 2,
-    shadowMap: 2048,
-    bloom: false,
-    autoLower: true,
-    mobile: { maxPixelRatio: 1.5, shadowMap: 1024 }
-  },
-
-  /* ---- VIEW：鏡頭與自由視角 ----
-     fov / fovPortrait  鏡頭的垂直視角（度）：橫式／直式螢幕。
-     pitchMin / pitchMax  自由轉動時鏡頭仰角的範圍（度）：0 = 平視、90 = 正上方俯視。
-                          pitchMin 保持大於 0，鏡頭就不會鑽到地板下；pitchMax 小於 90，就不會翻過頭頂。
-     zoomMin / zoomMax    縮放倍率的範圍：1 = 推薦視角的距離、2 = 放大兩倍（靠近一半）。
-     resetOnStep          換段落時是否自動回到推薦視角（true / false）。
-     shiftDesktop         桌機：說明卡在左下，把主體往右移，數值是畫面寬度的比例。
-     shiftMobile          手機：說明卡貼底，把主體往上移，數值是畫面高度的比例。
-     portraitPullback     段落沒有直式鏡位時，把橫式鏡位拉遠幾倍來代替。 */
-  VIEW: {
-    fov: 35,
-    fovPortrait: 50,
-    pitchMin: 3,
-    pitchMax: 84,
-    zoomMin: 0.55,
-    zoomMax: 2.6,
-    resetOnStep: true,
-    shiftDesktop: 0.09,
-    shiftMobile: 0.2,
-    portraitPullback: 1.6
-  }
-};
-/* @endregion:設定 */
-</script>
-
+<title>網印預覽台</title>
+<meta name="claude:search" content="上傳圖稿就能預覽 3D 列印網版模板與衣服印刷成品的工具。可選尺碼、上傳衣服版型（平拍照片、SVG、DXF 裁片），依胸寬調整圖案大小，自動分色並檢查太細的線條；照片和漸層可以用線條粗細或網點大小表現明暗。最後輸出每一色的 STL 模板檔與規格單，圖片只在瀏覽器裡處理。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
-
-<style>
-/* @region:色票 */
-/* 版面構想：深色攝影棚當底，3D 畫面鋪滿視窗；左下一張半透明說明卡、右側一條步驟列，
-   只用一個強調紅，藍綠色保留給「模板塑膠」，其餘靠襯線標題、等寬數字和細線分出層級。 */
-:root {
-  color-scheme: dark;
-  --bg: #120E0D;                        /* 背景：近黑帶暖 */
-  --bg2: #1C1615;                       /* 次層 */
-  --ink: #EFE6D2;                       /* 文字：奶油色 */
-  --ink2: #B9AE9A;                      /* 次要文字 */
-  --red: #C22D22;                       /* 強調紅 */
-  --line: rgba(239, 230, 210, .16);     /* 線條 */
-  --teal: #3E9A96;                      /* 模板塑膠（只用在跟模板塑膠有關的標示） */
-  --card: rgba(18, 14, 13, .82);        /* 說明卡底色：背景色加透明度 */
-  --scrim: rgba(18, 14, 13, .84);       /* 壓在 3D 畫面上的暗幕（步驟列後面，讓小字在任何畫面上都讀得到） */
-  --scrim-2: rgba(18, 14, 13, .78);
-  --scrim-0: rgba(18, 14, 13, 0);
-  --ink-soft: rgba(239, 230, 210, .22); /* 圖解裡的半透明奶油色 */
-  --teal-soft: rgba(62, 154, 150, .58); /* 圖解裡第 1 層的塑膠 */
-  --serif: 'Noto Serif TC', 'Songti TC', 'Source Han Serif TC', 'PMingLiU', serif;
-  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Heiti TC', system-ui, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Noto Sans TC', monospace;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --card-w: 400px;
-}
-/* @endregion:色票 */
-
-/* @region:基礎 */
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html { overflow-x: hidden; scrollbar-color: var(--ink-soft) var(--bg); -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.75;
-  -webkit-font-smoothing: antialiased;
-}
-body.is-dragging { user-select: none; -webkit-user-select: none; }
-::selection { background: var(--red); color: var(--ink); }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
-h1, h2, p, dl, dd, ol, figure { margin: 0; }
-button { font: inherit; color: inherit; }
-/* @endregion:基礎 */
-
-/* @region:舞台 */
-#stage {
-  position: fixed; inset: 0; z-index: 0;
-  display: block; width: 100%; height: 100%;
-  touch-action: pan-y;
-  cursor: grab;
-  opacity: 0;
-  transition: opacity .6s ease;
-}
-body.is-3d #stage { opacity: 1; }
-body.is-dragging #stage { cursor: grabbing; }
-#stage:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
-#stage.is-cut { opacity: .15; transition-duration: 0s; }
-
-#callouts { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-#callouts svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.co-g { opacity: 0; transition: opacity .25s ease; }
-.co-g.on { opacity: 1; }
-.co-g line { stroke: var(--ink); stroke-width: 1; opacity: .7; }
-.co-g circle { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; }
-.co-g.is-plastic circle { fill: var(--teal); }
-.co-label {
-  position: absolute; left: 0; top: 0;
-  padding: 2px var(--s2);
-  font-size: 12.5px; line-height: 1.5; white-space: nowrap;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  opacity: 0;
-  transition: opacity .25s ease;
-  will-change: transform;
-}
-.co-label.on { opacity: 1; }
-.co-label.is-plastic { border-color: var(--teal); }
-/* @endregion:舞台 */
-
-/* @region:頁首 */
-#top {
-  position: fixed; left: 0; top: 0; z-index: 3;
-  padding: var(--s5) var(--s6);
-  pointer-events: none;
-}
-#top h1 {
-  display: flex; align-items: center; gap: 10px;
-  font-family: var(--serif); font-weight: 700; font-size: 15px; line-height: 1.4;
-  letter-spacing: .06em;
-}
-#top h1::before { content: ''; width: 8px; height: 8px; background: var(--red); flex: none; }
-#mprog-text, #mprog-bar { display: none; }
-#loadhint {
-  display: flex; align-items: center; gap: var(--s2);
-  margin-top: var(--s2);
-  font-family: var(--mono); font-size: 11px; line-height: 1.4; color: var(--ink2);
-  font-variant-numeric: tabular-nums;
-  transition: opacity .4s ease;
-}
-#loadhint.is-done { opacity: 0; }
-#loadhint .bar { width: 72px; height: 2px; background: var(--line); overflow: hidden; }
-#loadhint .bar i { display: block; height: 100%; width: 0; background: var(--ink2); transition: width .3s ease; }
-/* @endregion:頁首 */
-
-/* @region:段落與說明卡 */
-#flow { position: relative; z-index: 2; pointer-events: none; }
-.step { min-height: 170vh; }
-.step:last-child { min-height: 220vh; }   /* 最後一段：可捲動的距離較短（120vh） */
-/* .pin 是黏在視窗上的定位框：高度佔一個視窗，但用負的下邊界讓它不佔排版空間，
-   所以整個段落捲過視窗的期間，裡面的說明卡都停在左下角。 */
-.pin {
-  position: sticky; top: 0;
-  height: 100vh; height: 100dvh;
-  margin-bottom: -100vh; margin-bottom: -100dvh;
-  display: flex; align-items: flex-end;
-  padding: var(--s6);
-}
-.card {
-  width: var(--card-w); max-width: 100%;
-  max-height: calc(100vh - 112px); max-height: calc(100dvh - 112px);
-  overflow-y: auto;
-  padding: var(--s5) var(--s5) 20px;
-  background: var(--card);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  scrollbar-width: thin;
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity .14s ease, transform .14s ease;      /* 退場快 */
-}
-/* 進場慢一拍，換段落時兩張卡的字不會疊在一起 */
-.step.is-active .card { opacity: 1; transform: none; pointer-events: auto; transition: opacity .32s ease .12s, transform .32s ease .12s; }
-
-.eyebrow {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 12px; line-height: 1.5; color: var(--ink2);
-}
-.tag {
-  padding: 1px 7px;
-  font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink); background: var(--red);
-  border-radius: 2px;
-}
-.card h2 {
-  margin-top: var(--s3);
-  font-family: var(--serif); font-weight: 900; font-size: 28px; line-height: 1.3;
-  letter-spacing: .01em;
-  text-wrap: balance;
-}
-.copy { margin-top: var(--s3); text-wrap: pretty; }
-.params {
-  margin-top: var(--s4); padding-top: var(--s3);
-  border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: max-content 1fr; column-gap: var(--s5); row-gap: 6px;
-}
-.params > div { display: contents; }
-.params dt { font-size: 12px; line-height: 22px; color: var(--ink2); white-space: nowrap; }
-.params dd {
-  font-family: var(--mono); font-size: 13.5px; line-height: 22px;
-  font-variant-numeric: tabular-nums;
-}
-/* 「建議起點」：低調的外框小標，紅點提醒這個數值還沒實機驗證 */
-.start-hint {
-  display: inline-flex; align-items: center; gap: 5px;
-  margin-left: var(--s2); padding: 0 7px 0 6px;
-  font-family: var(--sans); font-size: 11px; line-height: 18px; letter-spacing: .04em;
-  color: var(--ink);
-  border: 1px solid var(--red); border-radius: 9px;
-  vertical-align: 1px; white-space: nowrap;
-}
-.start-hint::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
-.diagram { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
-.diagram svg { display: block; width: 100%; height: auto; }
-.diagram figcaption { margin-top: var(--s1); font-size: 11px; line-height: 1.5; color: var(--ink2); }
-.footnote {
-  margin-top: var(--s4); padding-top: var(--s3);
-  border-top: 1px solid var(--line);
-  font-size: 12px; line-height: 1.6; color: var(--ink2);
-}
-/* 圖解用的樣式（顏色全部走色票） */
-.d-pl2 { fill: var(--teal); }
-.d-pl1 { fill: var(--teal-soft); }
-.d-thread { fill: var(--ink); }
-.d-warp { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .6; }
-.d-mesh { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 2; }
-.d-ink { fill: var(--red); }
-.d-paper { fill: var(--ink); }
-.d-table { fill: var(--bg2); stroke: var(--line); stroke-width: 1; }
-.d-holes { fill: none; stroke: var(--line); stroke-width: 2; }
-.d-blade { fill: var(--ink-soft); stroke: var(--ink); stroke-width: 1; }
-.d-holder { fill: var(--bg2); stroke: var(--ink2); stroke-width: 1; }
-.d-lead, .d-dim, .d-arc, .d-arrow { fill: none; stroke: var(--ink2); stroke-width: 1; }
-.d-arc { stroke-dasharray: 2 2; }
-.d-dot { fill: var(--ink); stroke: var(--bg); stroke-width: 1; }
-.d-t { fill: var(--ink); font-family: var(--sans); font-size: 11.5px; }
-.d-t2 { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
-.d-tm { fill: var(--ink2); font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums; }
-/* @endregion:段落與說明卡 */
-
-/* @region:步驟列 */
-#steps {
-  position: fixed; right: 0; top: 0; bottom: 0; z-index: 3;
-  display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: var(--s3);
-  padding: 72px 20px 108px 72px;
-  background: linear-gradient(to left, var(--scrim) 0%, var(--scrim-2) 55%, var(--scrim-0) 100%);
-  pointer-events: none;
-}
-#steps .grp { display: flex; flex-direction: column; align-items: flex-end; }
-#steps .grp-h {
-  margin-bottom: 2px; padding-right: 26px;
-  font-size: 11px; line-height: 1.6; letter-spacing: .08em; color: var(--ink2);
-}
-#steps ol { list-style: none; padding: 0; display: flex; flex-direction: column; align-items: flex-end; }
-#steps a {
-  pointer-events: auto;
-  display: flex; align-items: center; justify-content: flex-end; gap: var(--s2);
-  height: 22px; padding-left: var(--s2);
-  color: var(--ink2); text-decoration: none;
-  font-family: var(--mono); font-size: 11px; line-height: 1; letter-spacing: .04em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#steps a::after { content: ''; flex: none; width: 18px; height: 1px; background: currentColor; opacity: .55; transition: width .2s ease; }
-#steps a .t { display: none; font-family: var(--sans); font-size: 13px; letter-spacing: 0; color: var(--ink); }
-#steps a:hover, #steps a:focus-visible { color: var(--ink); }
-#steps a:hover .t, #steps a:focus-visible .t { display: inline; }
-#steps a[aria-current] {
-  height: 28px; margin: 3px 0; padding: 0 0 0 10px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line); border-right: 0;
-  border-radius: 3px 0 0 3px;
-}
-#steps a[aria-current] .t { display: inline; font-weight: 500; }
-#steps a[aria-current]::after { height: 28px; width: 3px; margin-left: 2px; background: var(--red); opacity: 1; }
-@media (max-height: 700px) {
-  #steps { gap: var(--s2); padding-top: 56px; padding-bottom: 96px; }
-  #steps a { height: 18px; }
-  #steps a[aria-current] { height: 24px; margin: 2px 0; }
-  #steps a[aria-current]::after { height: 24px; }
-}
-@media (max-height: 560px) {
-  #steps .grp-h { display: none; }
-  #steps a { height: 15px; }
-}
-/* @endregion:步驟列 */
-
-/* @region:視角控制 */
-#viewctl {
-  position: fixed; right: 20px; bottom: var(--s5); z-index: 4;
-  display: none; flex-direction: column; align-items: flex-end; gap: var(--s2);
-}
-body.is-3d #viewctl { display: flex; }
-#viewctl .hint {
-  padding: 2px var(--s2);
-  font-size: 11.5px; line-height: 1.5; letter-spacing: .04em; color: var(--ink2);
-  background: var(--card); border-radius: 3px;
-}
-#viewctl .btns { display: flex; gap: 6px; }
-#viewctl button {
-  height: 36px; min-width: 36px; padding: 0 var(--s3);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; line-height: 1;
-  background: var(--card);
-  border: 1px solid var(--line); border-radius: 3px;
-  cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-#viewctl button:hover { border-color: var(--ink2); background: var(--bg2); }
-#viewctl button.sq { padding: 0; font-family: var(--mono); font-size: 18px; }
-/* @endregion:視角控制 */
-
-/* @region:訊息 */
-#notice {
-  position: fixed; left: 50%; bottom: var(--s4); z-index: 6;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 32px);
-  padding: 6px var(--s3);
-  font-size: 12px; line-height: 1.5; color: var(--ink2); text-align: center;
-  background: var(--card); border: 1px solid var(--line); border-radius: 3px;
-  transition: opacity .8s ease;
-}
-#notice.is-out { opacity: 0; }
-#check {
-  position: fixed; left: var(--s6); top: 84px; z-index: 6;
-  width: min(440px, calc(100vw - 32px)); max-height: 42vh; overflow: auto;
-  padding: var(--s3) var(--s4);
-  font-family: var(--mono); font-size: 11.5px; line-height: 1.6;
-  background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 3px;
-}
-#check b { display: block; margin-bottom: var(--s1); font-family: var(--sans); font-size: 12.5px; font-weight: 700; }
-#check ul { margin: 0; padding-left: 1.2em; }
-#check .ok { color: var(--ink2); }
-/* @endregion:訊息 */
-
-/* @region:手機 */
-/* 精簡頁首：窄螢幕（≤ 720px）或很矮的視窗（橫放的手機）時，步驟列改成頂部一條進度條＋「A-3 · 4/18」 */
-@media (max-width: 720px), (max-height: 480px) {
-  #top {
-    right: 0; padding: 0;
-    display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--s3);
-    background: linear-gradient(to bottom, var(--scrim) 0%, var(--scrim-2) 60%, var(--scrim-0) 100%);
-  }
-  #top h1 { grid-row: 2; grid-column: 1; padding: 11px 0 9px var(--s4); font-size: 13.5px; min-width: 0; white-space: nowrap; }
-  #mprog-bar { display: block; grid-row: 1; grid-column: 1 / -1; height: 2px; background: var(--line); }
-  #mprog-bar i { display: block; height: 100%; width: 0; background: var(--red); }
-  #mprog-text {
-    display: block; grid-row: 2; grid-column: 2; padding: 11px var(--s4) 9px 0;
-    font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--ink2);
-    font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  #loadhint { grid-row: 3; grid-column: 1 / -1; margin: 0; padding: 0 var(--s4) var(--s2); }
-  #steps { display: none; }
-  #check { left: var(--s4); top: 96px; }
-}
-/* 矮視窗：說明卡留在左下，但不要頂到頁首 */
-@media (max-height: 480px) and (min-width: 721px) {
-  .pin { padding: var(--s4); }
-  .card { max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); padding: var(--s4); }
-  .card h2 { font-size: 22px; }
-  #viewctl { right: var(--s4); bottom: var(--s4); }
-}
-/* 窄螢幕：說明卡改成貼底的面板，內容可在面板內捲動 */
-@media (max-width: 720px) {
-  body { font-size: 14.5px; line-height: 1.7; }
-  .pin { padding: 0; }
-  .card {
-    width: 100%;
-    max-height: 46vh; max-height: 46dvh;
-    padding: var(--s4) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
-    border-width: 1px 0 0; border-radius: 10px 10px 0 0;
-  }
-  .card h2 { margin-top: var(--s2); font-size: 22px; }
-  .copy { margin-top: var(--s2); }
-  .params { margin-top: var(--s3); padding-top: 10px; column-gap: var(--s4); row-gap: 4px; }
-  .params dd { font-size: 13px; }
-  #viewctl { right: var(--s3); bottom: auto; top: 50px; gap: 6px; }
-  #viewctl .hint { order: 2; font-size: 11px; }
-  #viewctl button { height: 34px; min-width: 34px; font-size: 12.5px; }
-}
-/* @endregion:手機 */
-
-/* @region:沒有3D時的文件排版 */
-body.no3d #stage, body.no3d #callouts, body.no3d #viewctl, body.no3d #loadhint { display: none; }
-body.no3d #top { position: absolute; }
-body.no3d #steps { background: none; }
-body.no3d #check { position: static; width: auto; max-width: 632px; max-height: none; margin: 88px auto -72px; }
-body.no3d #flow {
-  pointer-events: auto;
-  max-width: 680px; margin: 0 auto;
-  padding: 96px var(--s5) 128px;
-  display: grid; gap: var(--s4);
-}
-body.no3d .step, body.no3d .step:last-child { min-height: 0; scroll-margin-top: var(--s5); }
-body.no3d .pin { position: static; height: auto; margin: 0; padding: 0; display: block; }
-body.no3d .card {
-  width: auto; max-height: none; overflow: visible;
-  opacity: 1; transform: none; pointer-events: auto;
-  background: var(--bg2);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  border-width: 1px; border-radius: 4px;
-}
-body.no3d .diagram svg { max-width: 420px; }
-@media (max-width: 1100px) { body.no3d #steps { display: none; } }
-@media (max-width: 720px), (max-height: 480px) {
-  body.no3d #top { position: fixed; }
-  body.no3d #check { margin: 60px var(--s3) -52px; }
-  body.no3d #flow { padding: 64px var(--s3) 96px; gap: var(--s3); }
-}
-/* @endregion:沒有3D時的文件排版 */
-
-/* @region:減少動態 */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-  .card { transform: none; }
-}
-/* @endregion:減少動態 */
-</style>
-
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
+<style>
+:root {
+  --bg: #eef1ef; --panel: #ffffff; --ink: #17211f; --muted: #57645f; --line: #d3dbd7; --soft: #e6ecea;
+  --accent: #1e6f6c; --accent-ink: #ffffff; --accent-soft: #d9ebe8;
+  --warn: #9a5b00; --warn-soft: #fbeecf; --bad: #b8322a; --bad-soft: #fbe2df; --ok: #1f7a4a;
+  --stage: #dde4e1; --shadow: 0 1px 2px rgba(20, 40, 36, .08), 0 6px 18px rgba(20, 40, 36, .06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111615; --panel: #192120; --ink: #e6eeeb; --muted: #9daaa6; --line: #2c3735; --soft: #222c2a;
+    --accent: #5cbab2; --accent-ink: #05211f; --accent-soft: #1d3a38;
+    --warn: #e6ab45; --warn-soft: #3a2d12; --bad: #f0776d; --bad-soft: #3d1d1a; --ok: #6fcf97;
+    --stage: #0d1211; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111615; --panel: #192120; --ink: #e6eeeb; --muted: #9daaa6; --line: #2c3735; --soft: #222c2a;
+  --accent: #5cbab2; --accent-ink: #05211f; --accent-soft: #1d3a38;
+  --warn: #e6ab45; --warn-soft: #3a2d12; --bad: #f0776d; --bad-soft: #3d1d1a; --ok: #6fcf97;
+  --stage: #0d1211; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 "Noto Sans TC", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.num { font-family: "Barlow Condensed", "Noto Sans TC", sans-serif; font-weight: 600; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+.bar { height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar h1 { font-size: 17px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.bar .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.bar .gap { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; min-height: 36px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+.btn.small { padding: 3px 9px; min-height: 30px; font-size: 13px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+
+.app { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: calc(100% - 52px); }
+.panel { grid-column: 1; grid-row: 1; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.stage { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--stage); }
+
+.steps { display: flex; padding: 10px 8px 0; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.steps button { flex: 1 0 auto; justify-content: center; border: 0; background: none; padding: 6px 5px 9px; cursor: pointer; color: var(--muted); white-space: nowrap; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 4px; font-size: 13.5px; }
+.steps button i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); display: inline-grid; place-items: center; font-size: 11.5px; }
+.steps button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500; }
+.steps button[aria-selected="true"] i { background: var(--accent); color: var(--accent-ink); }
+.steps button .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+.steps button .dot.warn { background: var(--warn); }
+.body { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; }
+.step h2 { font-size: 17px; margin-bottom: 4px; }
+.step > p.lead { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+.field { margin-bottom: 14px; }
+.field > label, .field > .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.tight { gap: 6px; }
+input[type="number"], input[type="text"], select { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 8px; min-height: 34px; }
+input[type="number"] { width: 84px; }
+input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--accent); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
+input[type="color"] { width: 38px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 5px 12px; cursor: pointer; min-height: 34px; border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.note { font-size: 13px; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; background: var(--soft); }
+.note.warn { background: var(--warn-soft); color: var(--warn); }
+.note.bad { background: var(--bad-soft); color: var(--bad); }
+.note b { font-weight: 700; }
+.hint { font-size: 12.5px; color: var(--muted); }
+.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px; display: flex; gap: 12px; align-items: center; cursor: pointer; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop canvas, .drop img { width: 92px; height: 92px; object-fit: contain; border-radius: 8px; background: repeating-conic-gradient(var(--soft) 0 25%, transparent 0 50%) 0 0 / 14px 14px; flex: none; }
+.drop .t { font-weight: 500; }
+.swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+.swatches button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.swatches button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--panel) inset; }
+.sizes { display: flex; gap: 6px; flex-wrap: wrap; }
+.sizes button { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 4px 10px; cursor: pointer; min-height: 34px; display: flex; gap: 6px; align-items: baseline; }
+.sizes button small { color: var(--muted); font-size: 11px; }
+.sizes button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+details { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+details > summary { padding: 9px 12px; cursor: pointer; font-weight: 500; }
+details > .in { padding: 4px 12px 12px; }
+table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.grid th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 3px; white-space: nowrap; }
+table.grid td { padding: 3px; }
+table.grid input[type="number"] { width: 46px; min-height: 30px; padding: 3px 4px; appearance: textfield; -moz-appearance: textfield; }
+table.grid input[type="number"]::-webkit-inner-spin-button { display: none; }
+table.grid input[type="text"] { width: 54px; min-height: 30px; padding: 3px 4px; }
+table.grid select { min-height: 30px; padding: 3px 2px; }
+.scroll-x { overflow-x: auto; }
+.place { border: 1px solid var(--line); border-radius: 12px; background: var(--stage); touch-action: none; display: block; width: 100%; height: auto; max-height: 46vh; }
+.colors { display: grid; gap: 8px; }
+.color { display: grid; grid-template-columns: 26px auto 38px 1fr; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
+.color .src { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); }
+.color select { min-width: 0; width: 100%; }
+.color.off { opacity: .55; }
+.color.tone { grid-template-columns: 26px auto 38px 1fr auto; }
+.tone { display: grid; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.tone .row { flex-wrap: nowrap; }
+.tone .k { flex: 0 0 4.6em; font-size: 13px; color: var(--muted); }
+.tone .v { flex: 0 0 4.4em; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tone input[type="range"] { min-width: 0; }
+.order { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.order span { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px 1px 4px; }
+.order span i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); }
+.order b { color: var(--muted); font-weight: 400; }
+.maskview { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; display: block; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 6px 0 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.sum { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 12px; }
+.sum th, .sum td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sum th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+ol.howto { padding-left: 20px; margin: 0 0 12px; font-size: 13.5px; }
+ol.howto li { margin-bottom: 4px; }
+.pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.pieces button { border: 1px solid var(--line); border-radius: 10px; background: none; padding: 6px; cursor: pointer; font-size: 12px; text-align: center; }
+.pieces button svg { width: 100%; height: 70px; display: block; }
+.pieces button[data-role="front"] { border-color: var(--accent); background: var(--accent-soft); }
+.pieces button[data-role="back"] { border-color: var(--warn); background: var(--warn-soft); }
+.foot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+
+.tabs { display: flex; gap: 2px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.tabs button { border: 0; background: none; padding: 7px 14px; cursor: pointer; color: var(--muted); border-radius: 9px 9px 0 0; white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); font-weight: 500; }
+.view { position: relative; flex: 1; min-height: 0; }
+.view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.chips { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; max-width: calc(100% - 24px); }
+.chip { background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12.5px; white-space: nowrap; }
+.chip.warn { color: var(--warn); border-color: var(--warn); }
+.chip.bad { color: var(--bad); border-color: var(--bad); }
+.chip .num { font-size: 15px; }
+.busy { position: absolute; right: 12px; top: 10px; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 1px 11px; font-size: 12.5px; }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+.viewtools { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 6px; }
+.dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 12px; display: grid; gap: 8px; }
+.timeline { display: flex; align-items: center; gap: 10px; }
+.timeline .label { min-width: 9em; font-size: 13.5px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.strip button { flex: none; border: 1px solid var(--line); background: none; border-radius: 10px; padding: 5px 8px 5px 5px; cursor: pointer; display: flex; gap: 8px; align-items: center; text-align: left; font-size: 12.5px; line-height: 1.35; }
+.strip button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.strip canvas { width: 44px; height: 44px; border-radius: 6px; background: var(--soft); }
+.strip .w { color: var(--warn); }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 14px; max-width: calc(100vw - 32px); z-index: 20; box-shadow: var(--shadow); }
+
+@media (max-width: 880px) {
+  html, body { height: auto; }
+  .bar .tag { display: none; }
+  .app { display: block; height: auto; }
+  .stage { position: sticky; top: 0; z-index: 5; height: 52vh; min-height: 300px; border-bottom: 1px solid var(--line); }
+  .panel { border-right: 0; }
+  .body { overflow: visible; }
+  .foot { position: sticky; bottom: 0; background: var(--panel); }
+  .timeline .label { min-width: 6.5em; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
 </head>
 <body>
-
-<canvas id="stage" tabindex="0" aria-label="3D 展示畫面。拖曳可旋轉視角，方向鍵左右旋轉，加減鍵縮放，數字 0 回到推薦視角。"></canvas>
-<div id="callouts" aria-hidden="true"></div>
-
-<header id="top">
-  <h1>免感光膠網印流程</h1>
-  <p id="mprog-text" aria-hidden="true"></p>
-  <div id="mprog-bar" aria-hidden="true"><i></i></div>
-  <p id="loadhint" role="status" hidden><span class="txt">載入 3D 模型</span><span class="bar"><i></i></span></p>
+<header class="bar">
+  <h1>網印預覽台</h1>
+  <span class="tag">3D 列印模板・不用感光乳劑</span>
+  <span class="gap"></span>
+  <button class="btn small" id="btn-theme" type="button" aria-label="切換深淺色">深色</button>
+  <button class="btn primary" id="btn-export" type="button">下載模板檔</button>
 </header>
 
-<nav id="steps" aria-label="步驟"></nav>
+<main class="app">
+  <section class="stage" aria-label="3D 預覽">
+    <div class="tabs" role="tablist" aria-label="預覽內容">
+      <button role="tab" id="tab-garment" data-view="garment" aria-selected="true" type="button">衣服成品</button>
+      <button role="tab" id="tab-plates" data-view="plates" aria-selected="false" type="button">網版</button>
+      <button role="tab" id="tab-printer" data-view="printer" aria-selected="false" type="button">列印模板</button>
+      <button role="tab" id="tab-press" data-view="press" aria-selected="false" type="button">上機印刷</button>
+    </div>
+    <div class="view">
+      <canvas id="stage" aria-label="可用滑鼠或手指旋轉的 3D 畫面"></canvas>
+      <div class="nogl" id="nogl" hidden>這個裝置沒辦法顯示 3D 畫面。左邊的設定、檢查與下載功能仍然可以使用。</div>
+      <div class="chips" id="chips"></div>
+      <div class="busy" id="busy" hidden>計算中</div>
+      <div class="viewtools">
+        <button class="btn small" id="btn-side" type="button">看背面</button>
+        <button class="btn small" id="btn-cam" type="button">回到建議視角</button>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="timeline" id="timeline" hidden>
+        <button class="btn small" id="btn-play" type="button">播放</button>
+        <span class="label" id="tl-label"></span>
+        <input type="range" id="tl-seek" min="0" max="1000" value="0" aria-label="播放進度">
+      </div>
+      <div class="timeline" id="explode" hidden>
+        <span class="label">拆開看層次</span>
+        <input type="range" id="explode-range" min="0" max="100" value="0" aria-label="拆開層次">
+      </div>
+      <div class="strip" id="strip" aria-label="這一組的網版"></div>
+    </div>
+  </section>
 
-<div id="check" hidden></div>
+  <aside class="panel">
+    <nav class="steps" role="tablist" aria-label="步驟">
+      <button role="tab" id="st-art" data-step="art" aria-selected="true" type="button"><i>1</i>圖稿</button>
+      <button role="tab" id="st-garment" data-step="garment" aria-selected="false" type="button"><i>2</i>衣服</button>
+      <button role="tab" id="st-place" data-step="place" aria-selected="false" type="button"><i>3</i>尺寸</button>
+      <button role="tab" id="st-colors" data-step="colors" aria-selected="false" type="button"><i>4</i>分色</button>
+      <button role="tab" id="st-check" data-step="check" aria-selected="false" type="button"><i>5</i>檢查</button>
+      <button role="tab" id="st-out" data-step="out" aria-selected="false" type="button"><i>6</i>輸出</button>
+    </nav>
+    <div class="body">
 
-<main id="flow"></main>
+      <section class="step" id="step-art">
+        <h2>上傳圖稿</h2>
+        <p class="lead">實色的標誌、文字、插畫可以直接分色；照片和有漸層的圖可以用線條或網點表現明暗。圖片只在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+        <label class="drop" id="drop-art" for="file-art">
+          <canvas id="art-thumb" width="184" height="184"></canvas>
+          <span><span class="t" id="art-name">範例圖稿</span><br><span class="hint" id="art-info"></span><br><span class="hint">點這裡選檔，或把圖片拖進來（PNG、JPG、WebP、SVG）</span></span>
+        </label>
+        <input type="file" id="file-art" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
+        <div id="art-notes" style="margin-top:12px"></div>
+        <div class="field">
+          <span class="lbl">背景</span>
+          <label class="check"><input type="checkbox" id="bg-on" checked>自動去掉背景色</label>
+          <div class="row" style="margin-top:6px">
+            <label class="hint" for="bg-tol">容許色差</label>
+            <input type="range" id="bg-tol" min="4" max="40" value="14">
+          </div>
+          <label class="check" style="margin-top:6px"><input type="checkbox" id="bg-inner">圖案裡面和背景同色的地方也去掉</label>
+        </div>
+        <div class="row"><button class="btn small" id="btn-sample" type="button">換回範例圖稿</button><button class="btn small" id="btn-sample-tone" type="button">試試明暗範例</button></div>
+      </section>
 
-<div id="viewctl" role="group" aria-label="視角控制">
-  <div class="btns">
-    <button type="button" id="vc-reset" hidden>回到推薦視角</button>
-    <button type="button" id="vc-out" class="sq" aria-label="縮小" title="縮小">−</button>
-    <button type="button" id="vc-in" class="sq" aria-label="放大" title="放大">+</button>
-  </div>
-  <p class="hint" id="vc-hint">拖曳可旋轉視角</p>
-</div>
+      <section class="step" id="step-garment" hidden>
+        <h2>衣服與版型</h2>
+        <p class="lead">選一個版型和要預覽的尺碼。沒有合適的版型，可以上傳自己的。</p>
+        <div class="field">
+          <label for="tpl">版型</label>
+          <div class="row tight">
+            <select id="tpl" style="flex:1;min-width:0"></select>
+            <button class="btn small" id="btn-tpl-del" type="button" hidden>刪除</button>
+          </div>
+        </div>
+        <details id="tpl-up">
+          <summary>上傳衣服版型</summary>
+          <div class="in">
+            <p class="hint" style="margin-bottom:8px">可以用衣服平拍的照片（素色背景）、SVG 輪廓，或打版軟體匯出的 DXF／SVG 裁片。</p>
+            <input type="file" id="file-tpl" accept=".jpg,.jpeg,.png,.webp,.svg,.dxf,image/png,image/jpeg,image/webp,image/svg+xml" aria-label="選擇版型檔案">
+            <div id="tpl-edit" hidden style="margin-top:12px">
+              <div id="tpl-notes"></div>
+              <div class="field" id="tpl-photo-tools" hidden>
+                <div class="row"><label class="hint" for="tpl-tol">背景容許色差</label><input type="range" id="tpl-tol" min="6" max="60" value="18"></div>
+              </div>
+              <div class="field" id="tpl-piece-tools" hidden>
+                <span class="lbl">裁片：點一下設為前片，再點一下設為後片，第三下取消</span>
+                <div class="pieces" id="tpl-pieces"></div>
+                <div class="row" style="margin-top:8px" id="tpl-unit-row">
+                  <label class="hint" for="tpl-unit">檔案單位</label>
+                  <select id="tpl-unit"><option value="auto">自動判斷</option><option value="mm">公釐</option><option value="cm">公分</option><option value="in">英吋</option></select>
+                </div>
+              </div>
+              <div class="field">
+                <span class="lbl">方向（領口朝上才正確）</span>
+                <div class="row tight">
+                  <button class="btn small" id="tpl-rot" type="button">轉 90°</button>
+                  <button class="btn small" id="tpl-flip" type="button">上下顛倒</button>
+                  <label class="check"><input type="checkbox" id="tpl-mirror">這是對摺的半片，展開成整片</label>
+                </div>
+              </div>
+              <svg class="place" id="tpl-svg" viewBox="0 0 100 100" role="img" aria-label="版型輪廓與胸線"></svg>
+              <p class="hint" style="margin:6px 0 10px">綠色橫線是胸線（腋下往下約 2.5 公分）。位置不對可以直接拖。</p>
+              <div class="field">
+                <span class="lbl">這個版型是</span>
+                <div class="seg" id="tpl-kind"><button type="button" data-v="garment" aria-pressed="true">整件衣服</button><button type="button" data-v="piece" aria-pressed="false">單片裁片</button></div>
+              </div>
+              <div class="row" style="margin-bottom:10px">
+                <label class="hint" for="tpl-base">對應尺碼</label><select id="tpl-base"></select>
+                <label class="hint" for="tpl-chest">胸寬</label><input type="number" id="tpl-chest" min="15" max="120" step="0.5"><span class="hint">公分</span>
+              </div>
+              <div class="row" style="margin-bottom:10px">
+                <label class="hint" for="tpl-name">名稱</label><input type="text" id="tpl-name" maxlength="30" style="flex:1;min-width:0">
+              </div>
+              <div class="row"><button class="btn primary" id="tpl-save" type="button">存成版型</button><button class="btn" id="tpl-cancel" type="button">取消</button></div>
+            </div>
+          </div>
+        </details>
+        <div class="field">
+          <span class="lbl">預覽尺碼（括號內是胸寬，公分）</span>
+          <div class="sizes" id="sizes"></div>
+        </div>
+        <div class="field" id="fabric-field">
+          <span class="lbl">布色</span>
+          <div class="row">
+            <div class="swatches" id="fabrics"></div>
+            <input type="color" id="fabric-custom" aria-label="自訂布色">
+          </div>
+          <label class="check" id="use-photo-row" style="margin-top:8px" hidden><input type="checkbox" id="use-photo" checked>用上傳的照片當衣服表面</label>
+        </div>
+        <div class="field">
+          <span class="lbl">印在哪裡</span>
+          <div class="seg" id="pos"></div>
+        </div>
+        <details id="table-box">
+          <summary>尺寸表與分組</summary>
+          <div class="in">
+            <p class="hint" style="margin-bottom:8px">內建數字只是一般 T 恤的參考範例，請換成你實際進貨的衣服尺寸（平量，公分）。同一組的尺碼共用一套網版。</p>
+            <div class="scroll-x"><table class="grid" id="table"></table></div>
+            <div class="row" style="margin-top:8px">
+              <label class="btn small" for="file-csv">上傳 CSV</label><input type="file" id="file-csv" accept=".csv,text/csv" hidden>
+              <button class="btn small" id="btn-table-reset" type="button">還原範例數字</button>
+            </div>
+            <p class="hint" style="margin-top:6px">CSV 欄位：尺碼、胸寬、衣長、肩寬、袖長。</p>
+          </div>
+        </details>
+      </section>
 
-<p id="notice" role="status" hidden></p>
+      <section class="step" id="step-place" hidden>
+        <h2>位置與尺寸</h2>
+        <p class="lead">直接拖圖案調位置，拖右下角調大小，或在下面輸入數字。</p>
+        <div id="place-notes"></div>
+        <svg class="place" id="place-svg" viewBox="0 0 100 100" role="img" aria-label="圖案在衣服上的位置"></svg>
+        <div class="field" style="margin-top:12px">
+          <div class="row">
+            <label class="hint" for="w-cm">圖寬</label><input type="number" id="w-cm" min="2" max="60" step="0.1"><span class="hint">公分</span>
+            <span class="hint" id="h-cm"></span>
+          </div>
+          <div class="row" style="margin-top:8px"><input type="range" id="w-range" min="20" max="400" step="1" aria-label="圖寬"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small" id="btn-w-rec" type="button">用建議寬度</button>
+            <button class="btn small" id="btn-w-max" type="button">用熱床能印的最大寬度</button>
+            <button class="btn small" id="btn-pos-reset" type="button">位置歸位</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="row">
+            <label class="hint" for="top-cm">上緣離領口</label><input type="number" id="top-cm" step="0.1"><span class="hint">公分</span>
+            <label class="hint" for="off-cm">離中線</label><input type="number" id="off-cm" step="0.1"><span class="hint">公分</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bed">3D 列印機熱床</label>
+          <div class="row"><select id="bed"></select><span class="hint" id="bed-hint"></span></div>
+        </div>
+        <div class="field">
+          <span class="lbl">各組的圖寬（同組共用一套網版）</span>
+          <table class="sum" id="group-table"></table>
+        </div>
+      </section>
 
-<script>
-/* @region:版面 */
-/* ============================================================================
-   ② 版面：依 SHOW_CONFIG.SECTIONS 產生段落、說明卡、步驟列，並追蹤目前捲到哪一段。
-   這支是一般 script，不等 three.js；3D 還沒載入或載入失敗時，文字內容已經完整可讀。
-   對外提供 window.SHOW_UI，引擎（js/app.js）從這裡讀捲動進度。
-   ============================================================================ */
-(function () {
-  'use strict';
-  var CFG = window.SHOW_CONFIG, SITE = CFG.SITE, SECTIONS = CFG.SECTIONS, N = SECTIONS.length;
-  var flow = document.getElementById('flow');
-  var nav = document.getElementById('steps');
-  var progText = document.getElementById('mprog-text');
-  var progBar = document.querySelector('#mprog-bar i');
+      <section class="step" id="step-colors" hidden>
+        <h2>分色</h2>
+        <p class="lead">一個顏色一片網版。顏色越少，版越少、對位越容易。</p>
+        <div class="field">
+          <span class="lbl">明暗表現</span>
+          <div class="seg" id="tone-mode"><button type="button" data-v="flat">色塊</button><button type="button" data-v="line">線條</button><button type="button" data-v="dot">網點</button></div>
+          <p class="hint" id="tone-hint" style="margin-top:6px"></p>
+          <div class="tone" id="tone-opts" hidden>
+            <div class="row" id="tone-style-row"><span class="k">線型</span><div class="seg" id="tone-style"><button type="button" data-v="straight">直線</button><button type="button" data-v="wave">波浪</button><button type="button" data-v="ring">同心圓</button></div></div>
+            <div class="row"><label class="k" for="tone-pitch" id="tone-pitch-lbl">線距</label><input type="range" id="tone-pitch" min="2.5" max="8" step="0.5" value="3.5"><output class="v" id="tone-pitch-v" for="tone-pitch"></output></div>
+            <div class="row"><label class="k" for="tone-angle">角度</label><input type="range" id="tone-angle" min="0" max="175" step="5" value="45"><output class="v" id="tone-angle-v" for="tone-angle"></output></div>
+            <div class="row"><label class="k" for="tone-lo" title="比這個淺的地方不印，留布色">亮部留白</label><input type="range" id="tone-lo" min="0" max="45" step="1" value="10"><output class="v" id="tone-lo-v" for="tone-lo"></output></div>
+            <div class="row"><label class="k" for="tone-hi" title="比這個深的地方整塊印滿">暗部印滿</label><input type="range" id="tone-hi" min="55" max="100" step="1" value="85"><output class="v" id="tone-hi-v" for="tone-hi"></output></div>
+            <label class="check" id="tone-dash-row"><input type="checkbox" id="tone-dash" checked>亮部的線斷成虛線和圓點（層次比較多）</label>
+            <label class="check"><input type="checkbox" id="tone-invert">反相：原圖亮的地方印油墨（淺色油墨印深色布）</label>
+          </div>
+          <div id="tone-notes" style="margin-top:10px"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">最多分成幾色</span>
+          <div class="seg" id="k"></div>
+        </div>
+        <div class="colors field" id="colors"></div>
+        <div class="field">
+          <span class="lbl">白底版（深色布要先印一層白，顏色才顯得出來）</span>
+          <div class="seg" id="base"><button type="button" data-v="auto">自動</button><button type="button" data-v="on">要</button><button type="button" data-v="off">不要</button></div>
+          <p class="hint" id="base-hint" style="margin-top:6px"></p>
+        </div>
+        <div class="field">
+          <span class="lbl">印刷順序</span>
+          <div class="order" id="order"></div>
+        </div>
+      </section>
 
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined && text !== null) e.textContent = text;
-    return e;
-  }
+      <section class="step" id="step-check" hidden>
+        <h2>可印性檢查</h2>
+        <p class="lead">3D 列印的模板有最小尺寸：開口至少 1 公釐寬，擋墨的塑膠線至少 0.8 公釐寬。</p>
+        <div id="check-notes"></div>
+        <label class="check field"><input type="checkbox" id="fix" checked>自動把太細的線加粗到印得出來</label>
+        <canvas class="maskview" id="mask" width="760" height="760" aria-label="目前選取的網版，標出太細的地方"></canvas>
+        <div class="legend">
+          <span><i style="background:#2f7c7a"></i>模板塑膠</span>
+          <span><i style="background:#fff;border:1px solid #aaa"></i>開口（會印出油墨）</span>
+          <span><i style="background:#e5392f"></i>原本太細的開口</span>
+          <span><i style="background:#f0a000"></i>原本太窄的擋墨線</span>
+        </div>
+        <p class="hint">下方的網版列表可以切換要看哪一片。「網版」頁籤能看立體的樣子。</p>
+      </section>
 
-  /* @region:圖解 */
-  /* 兩張剖面圖。每個文字都用引線指到圖上的東西；改尺寸時記得一起改引線終點。 */
-  var DIAGRAMS = {
-    /* 模板剖面：第 1 層／網布／第 2 層 */
-    sandwich: function () {
-      var threads = '', warp = 'M24 88', up = true, x;
-      for (x = 30; x <= 282; x += 12) {
-        threads += '<circle class="d-thread" cx="' + x + '" cy="88" r="3"/>';
-        warp += 'Q' + x + ' ' + (up ? 79 : 97) + ' ' + (x + 6) + ' 88';
-        up = !up;
-      }
-      return {
-        caption: '模板剖面（示意，未按比例）',
-        svg: '<svg viewBox="0 0 360 170" role="img" aria-label="模板剖面圖：第 1 層塑膠在下、網布在中間、第 2 層塑膠在上；第 2 層穿過網孔和第 1 層熔合，兩層各 0.2 mm，開口處只留下網布。">' +
-          /* 第 2 層（上） */
-          '<rect class="d-pl2" x="24" y="60" width="126" height="32"/><rect class="d-pl2" x="214" y="60" width="78" height="32"/>' +
-          /* 第 1 層（下，貼著熱床） */
-          '<rect class="d-pl1" x="24" y="92" width="126" height="32"/><rect class="d-pl1" x="214" y="92" width="78" height="32"/>' +
-          /* 網布：圓點是緯線的斷面，波浪線是經線 */
-          '<path class="d-warp" d="' + warp + '"/>' + threads +
-          /* 兩層各 0.2 mm */
-          '<path class="d-dim" d="M300 60H308M304 60V124M300 92H308M300 124H308"/>' +
-          '<text class="d-tm" x="313" y="80">0.2 mm</text><text class="d-tm" x="313" y="112">0.2 mm</text>' +
-          /* 標示 */
-          '<text class="d-t" x="24" y="32">第 2 層</text><path class="d-lead" d="M44 38L57 70"/><circle class="d-dot" cx="58" cy="72" r="2.2"/>' +
-          '<text class="d-t" x="186" y="32" text-anchor="middle">網布</text><path class="d-lead" d="M186 38V82"/><circle class="d-dot" cx="186" cy="84" r="2.2"/>' +
-          '<text class="d-t" x="252" y="32" text-anchor="middle">穿過網孔熔合</text><path class="d-lead" d="M252 38V90"/><circle class="d-dot" cx="252" cy="92" r="2.2"/>' +
-          '<text class="d-t" x="24" y="158">第 1 層</text><path class="d-lead" d="M44 146L57 114"/><circle class="d-dot" cx="58" cy="112" r="2.2"/>' +
-          '<path class="d-dim" d="M150 132V138H214V132"/><text class="d-t" x="182" y="158" text-anchor="middle">開口</text>' +
-          '</svg>'
-      };
-    },
-    /* 刮印剖面：刮刀由左往右，油墨穿過網布與開口落到被印物上 */
-    stroke: function () {
-      var holes = '', x;
-      for (x = 112; x <= 328; x += 24) holes += 'M' + x + ' 151V175';
-      return {
-        caption: '刮印剖面（示意，未按比例）',
-        svg: '<svg viewBox="0 0 360 184" role="img" aria-label="刮印剖面圖：傾斜約 75 度的刮刀由左往右推著油墨，油墨穿過模板的網布與開口落到被印物上，被印物放在真空平台上。">' +
-          /* 真空平台 */
-          '<rect class="d-table" x="16" y="150" width="328" height="26"/><path class="d-holes" d="' + holes + '"/>' +
-          '<text class="d-t2" x="26" y="167">真空平台</text>' +
-          /* 被印物 */
-          '<rect class="d-paper" x="28" y="144" width="300" height="6"/>' +
-          /* 模板的塑膠（有開口） */
-          '<rect class="d-pl2" x="40" y="120" width="44" height="24"/><rect class="d-pl2" x="108" y="120" width="42" height="24"/>' +
-          '<rect class="d-pl2" x="174" y="120" width="42" height="24"/><rect class="d-pl2" x="240" y="120" width="64" height="24"/>' +
-          /* 油墨：刮刀走過的開口已經透到被印物；前方的還浮在網布上 */
-          '<rect class="d-ink" x="84" y="120" width="24" height="24"/><rect class="d-ink" x="150" y="120" width="24" height="24"/>' +
-          '<rect class="d-ink" x="216" y="120" width="24" height="12"/><rect class="d-ink" x="230" y="116" width="70" height="4"/>' +
-          '<path class="d-ink" d="M196 120L204.8 87.2Q232 92 240 120Z"/>' +
-          /* 網布 */
-          '<path class="d-mesh" d="M40 132H304"/>' +
-          /* 刮刀：以刃口為軸，上端倒向行進方向 15° */
-          '<g transform="translate(196 120) rotate(15)"><rect class="d-blade" x="-12" y="-62" width="12" height="62"/><rect class="d-holder" x="-17" y="-92" width="22" height="34"/></g>' +
-          /* 角度 */
-          '<path class="d-arc" d="M246 116A50 50 0 0 0 209 71.7"/><text class="d-tm" x="240" y="82">約 75°</text>' +
-          /* 行進方向 */
-          '<text class="d-t" x="20" y="24">刮印方向</text><path class="d-arrow" d="M76 20H118M111 16L118 20L111 24"/>' +
-          /* 標示 */
-          '<text class="d-t" x="152" y="58" text-anchor="end">刮刀</text><path class="d-lead" d="M156 54L198 68"/><circle class="d-dot" cx="200" cy="69" r="2.2"/>' +
-          '<text class="d-t" x="20" y="96">模板塑膠</text><path class="d-lead" d="M44 102L57 124"/><circle class="d-dot" cx="58" cy="126" r="2.2"/>' +
-          '<text class="d-t" x="84" y="96">模板網布</text><path class="d-lead" d="M100 102L97 130"/><circle class="d-dot" cx="96.6" cy="132" r="2.2"/>' +
-          '<text class="d-t" x="286" y="100" text-anchor="middle">油墨</text><path class="d-lead" d="M286 105V116"/><circle class="d-dot" cx="286" cy="118" r="2.2"/>' +
-          '<text class="d-t" x="322" y="76" text-anchor="middle">被印物</text><path class="d-lead" d="M322 82V145"/><circle class="d-dot" cx="322" cy="147" r="2.2"/>' +
-          '</svg>'
-      };
-    }
-  };
-  /* @endregion:圖解 */
+      <section class="step" id="step-out" hidden>
+        <h2>輸出</h2>
+        <p class="lead">每個顏色一個 STL 檔，加上一份規格單，包成一個 ZIP。</p>
+        <div id="out-notes"></div>
+        <table class="sum" id="out-table"></table>
+        <div class="row field">
+          <button class="btn primary" id="btn-export2" type="button">下載全部（ZIP）</button>
+          <button class="btn" id="btn-one" type="button">只下載目前這片 STL</button>
+        </div>
+        <h3 style="font-size:15px;margin-bottom:6px">列印與製版步驟</h3>
+        <ol class="howto">
+          <li>切片：層高 0.2 公釐，第一層也用 0.2 公釐，模板平放、開口朝上，不需要支撐。</li>
+          <li>在第 1 層印完後暫停（高度 0.2 公釐）。把網布繃平蓋在整個模板上，四邊用耐熱膠帶貼在熱床上。</li>
+          <li>繼續列印。第 2 層會壓在網布上，把網布夾在兩層塑膠之間；之後印出邊框。</li>
+          <li>印完冷卻後取下，沿邊框外緣修掉多餘的網布。</li>
+          <li>每一片版的外框大小和圖案位置都相同，換版時靠同一組定位點就能對準。</li>
+        </ol>
+        <div class="note warn">這套做法還沒有在實機上驗證過。請先印一片小的模板、印一件衣服試試，再決定正式的尺寸與設定。</div>
+      </section>
 
-  /* @region:產生段落 */
-  var MARK = '（建議起點）';
-  var secEls = [], links = [];
-
-  function chapterOf(s) { return SITE.chapters[s.chapter] || { no: '', name: '', short: '' }; }
-
-  function buildCard(s, i) {
-    var sec = el('section', 'step');
-    sec.id = s.id;
-    sec.setAttribute('aria-labelledby', s.id + '-h');
-    var pin = el('div', 'pin');
-    var card = el('article', 'card');
-
-    var eyebrow = el('p', 'eyebrow');
-    eyebrow.appendChild(el('span', 'tag', s.tag));
-    var ch = chapterOf(s);
-    if (ch.name) eyebrow.appendChild(el('span', 'chap', (ch.no ? '第' + ch.no + '章　' : '') + ch.name));
-    card.appendChild(eyebrow);
-
-    var h2 = el('h2', '', s.title);
-    h2.id = s.id + '-h';
-    card.appendChild(h2);
-    card.appendChild(el('p', 'copy', s.copy));
-
-    if (s.params && s.params.length) {
-      var dl = el('dl', 'params');
-      s.params.forEach(function (p) {
-        var row = el('div');
-        row.appendChild(el('dt', '', p.k));
-        var v = String(p.v), dd;
-        if (v.indexOf(MARK) >= 0) {
-          dd = el('dd', '', v.replace(MARK, ''));
-          dd.appendChild(el('span', 'start-hint', '建議起點'));
-        } else {
-          dd = el('dd', '', v);
-        }
-        row.appendChild(dd);
-        dl.appendChild(row);
-      });
-      card.appendChild(dl);
-    }
-
-    if (s.diagram && DIAGRAMS[s.diagram]) {
-      var d = DIAGRAMS[s.diagram]();
-      var fig = el('figure', 'diagram');
-      fig.innerHTML = d.svg;
-      fig.appendChild(el('figcaption', '', d.caption));
-      card.appendChild(fig);
-    }
-
-    if (i === N - 1 && SITE.footnote) card.appendChild(el('p', 'footnote', SITE.footnote));
-
-    pin.appendChild(card);
-    sec.appendChild(pin);
-    return sec;
-  }
-
-  function buildNav() {
-    var groups = {}, order = [];
-    SECTIONS.forEach(function (s, i) {
-      var key = s.chapter;
-      if (!groups[key]) { groups[key] = []; order.push(key); }
-      var a = el('a');
-      a.href = '#' + s.id;
-      a.appendChild(el('span', 't', s.title));
-      a.appendChild(el('span', 'g', s.tag));
-      a.setAttribute('aria-label', s.tag + ' ' + s.title);
-      links[i] = a;
-      groups[key].push(a);
-    });
-    order.forEach(function (key) {
-      var ch = SITE.chapters[key] || {};
-      var grp = el('div', 'grp');
-      if (ch.short) grp.appendChild(el('p', 'grp-h', (ch.no ? ch.no + '　' : '') + ch.short));
-      var ol = el('ol');
-      groups[key].forEach(function (a) { var li = el('li'); li.appendChild(a); ol.appendChild(li); });
-      grp.appendChild(ol);
-      nav.appendChild(grp);
-    });
-  }
-
-  SECTIONS.forEach(function (s, i) { var sec = buildCard(s, i); secEls.push(sec); flow.appendChild(sec); });
-  buildNav();
-  document.querySelector('#top h1').textContent = SITE.title;
-  document.getElementById('vc-hint').textContent = SITE.hint;
-  /* @endregion:產生段落 */
-
-  /* @region:捲動進度 */
-  /* 段落 i 佔進度 p ∈ [i, i+1)：p = i + (捲動位置 − 段落頂) / 段落高。
-     最後一段的「段落高」用剩下可捲動的距離，所以捲到底剛好是 p = 段落數。 */
-  var tops = [], spans = [], active = -1, no3d = false, lastP = 0;
-
-  function measure() {
-    var y = window.scrollY || window.pageYOffset || 0, i;
-    for (i = 0; i < N; i++) tops[i] = secEls[i].getBoundingClientRect().top + y;
-    var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    for (i = 0; i < N; i++) spans[i] = Math.max(1, (i < N - 1 ? tops[i + 1] : maxScroll) - tops[i]);
-  }
-
-  function progress() {
-    var y = window.scrollY || window.pageYOffset || 0, i = 0;
-    while (i < N - 1 && y >= tops[i + 1]) i++;
-    var f = (y - tops[i]) / spans[i];
-    return Math.min(N, Math.max(0, i + Math.min(1, Math.max(0, f))));
-  }
-
-  function scrollYFor(p) {
-    p = Math.min(N, Math.max(0, p));
-    var i = Math.min(N - 1, Math.floor(p));
-    return tops[i] + (p - i) * spans[i];
-  }
-
-  function currentIndex() {
-    if (!no3d) return Math.min(N - 1, Math.floor(progress()));
-    /* 文件排版：以視窗上緣往下三分之一處落在哪一段為準 */
-    var y = (window.scrollY || 0) + window.innerHeight * 0.34, i = 0;
-    while (i < N - 1 && y >= tops[i + 1]) i++;
-    return i;
-  }
-
-  function setActive(i) {
-    if (i === active) return;
-    if (active >= 0) { secEls[active].classList.remove('is-active'); links[active].removeAttribute('aria-current'); }
-    active = i;
-    secEls[i].classList.add('is-active');
-    links[i].setAttribute('aria-current', 'step');
-    progText.textContent = SECTIONS[i].tag + ' · ' + (i + 1) + '/' + N;
-  }
-
-  function onScroll() {
-    lastP = progress();
-    setActive(currentIndex());
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    progBar.style.width = (max > 0 ? Math.min(100, Math.max(0, (window.scrollY || 0) / max * 100)) : 0).toFixed(2) + '%';
-  }
-
-  function refresh() { measure(); onScroll(); }
-
-  /* 視窗改變大小時段落高度會跟著變：重新量過之後捲回原來的進度，畫面才不會跳到別的步驟 */
-  function onResize() {
-    var keep = lastP, oldEnd = tops[N - 1] + spans[N - 1];
-    measure();
-    /* 只有段落真的變高變矮時才捲（手機網址列收合只改視窗高度，段落不變，這時不要動捲動位置） */
-    if (!no3d && Math.abs(tops[N - 1] + spans[N - 1] - oldEnd) > 2) window.scrollTo(0, scrollYFor(keep));
-    onScroll();
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onResize);
-  window.addEventListener('load', function () {
-    refresh();
-    /* 到這裡 js/app.js 應該已經執行過；沒有的話（語法錯誤、瀏覽器不支援模組）改成純文字版本 */
-    if (!window.__show) setNo3d('程式無法執行');
-  });
-  /* @endregion:捲動進度 */
-
-  /* @region:純文字模式 */
-  /* 3D 無法使用時切成一般文件排版，並在底部顯示原因（約 9 秒後淡出）。 */
-  function setNo3d(reason) {
-    if (no3d) return;
-    var keep = active;
-    no3d = true;
-    document.body.classList.remove('is-3d');
-    document.body.classList.add('no3d');
-    measure();
-    if (keep > 0) window.scrollTo(0, tops[keep] - 16);
-    active = -1;
-    onScroll();
-    var note = document.getElementById('notice');
-    note.textContent = '3D 展示無法顯示（' + (reason || '載入失敗') + '），目前是純文字版本。';
-    note.hidden = false;
-    setTimeout(function () { note.classList.add('is-out'); }, 9000);
-    setTimeout(function () { note.hidden = true; }, 10000);
-  }
-  /* @endregion:純文字模式 */
-
-  window.SHOW_UI = {
-    count: N,
-    sections: secEls,
-    measure: refresh,          // 重新量段落位置，並更新目前段落
-    sync: onScroll,            // 只更新目前段落（捲動事件還沒到之前想先同步時用）
-    progress: progress,
-    scrollYFor: scrollYFor,
-    index: function () { return active; },
-    setNo3d: setNo3d,
-    isNo3d: function () { return no3d; },
-    diagrams: Object.keys(DIAGRAMS)
-  };
-
-  refresh();
-  /* 載入時網址有 #段落id 就跳到該段 */
-  if (location.hash.length > 1) {
-    var target = null;
-    try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { target = null; }
-    if (target && secEls.indexOf(target) >= 0) { window.scrollTo(0, tops[secEls.indexOf(target)]); onScroll(); }
-  }
-})();
-/* @endregion:版面 */
-</script>
-
-<script type="module" src="js/app.js" onerror="window.SHOW_UI && window.SHOW_UI.setNo3d('程式載入失敗')"></script>
+    </div>
+    <div class="foot">
+      <button class="btn" id="btn-prev" type="button">上一步</button>
+      <button class="btn primary" id="btn-next" type="button">下一步</button>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
